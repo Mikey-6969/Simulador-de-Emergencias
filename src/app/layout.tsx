@@ -18,7 +18,9 @@ export const metadata: Metadata = {
     "Plataforma de soporte técnico con agente IA y asignación por zona en Bogotá.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="es" className={`${sora.variable} ${fraunces.variable} h-full`}>
       <body className="min-h-full antialiased">{children}</body>

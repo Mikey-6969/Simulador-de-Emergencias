@@ -21,5 +21,6 @@ export function specialistNav(role: Role): NavItem[] {
   if (role === "ADMIN") {
     items.push({ href: "/especialista/usuarios", label: "Usuarios (BD)", section: "Admin" });
   }
+  items.push({ href: "/especialista/ayuda", label: "Ayuda / manual", section: "Ayuda" });
   return items;
 }

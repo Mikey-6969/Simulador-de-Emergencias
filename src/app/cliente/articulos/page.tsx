@@ -5,6 +5,10 @@ import { AppShell } from "@/components/AppShell";
 
 const articles = [
   {
+    title: "Guía rápida MILA (manual de usuario)",
+    body: "Cliente: Registrar caso → diagnóstico remoto → Mis casos. Coordinador: bandeja, escalar, asignar, agenda, reportes y trazabilidad. Técnico: casos asignados → iniciar atención → cierre con evidencias. El manual completo está en docs/MANUAL_USUARIO_MILA.md del repositorio académico.",
+  },
+  {
     title: "Reinicio y verificación básica de red",
     body: "Antes de escalar: reinicia el modem/router, prueba otro dispositivo y anota el mensaje de error.",
   },
@@ -18,9 +22,9 @@ const articles = [
   },
   {
     title: "¿Cuándo pedir visita presencial?",
-    body: "Si tras las recomendaciones IA el problema continúa, usa Escalar a visita en el detalle del caso.",
+    body: "Si tras las recomendaciones IA el problema continúa, el coordinador escala el caso y programa la visita.",
   },
-];
+]
 
 export default async function ArticulosPage() {
   const session = await getSession();

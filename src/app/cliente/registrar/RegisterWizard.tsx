@@ -221,24 +221,35 @@ export function RegisterWizard({
               onChange={(e) => setForm({ ...form, description: e.target.value })}
             />
           </label>
-          <label className="block space-y-1 text-sm">
-            <span>Prioridad *</span>
-            <select
-              className="mila-select"
-              value={form.priority}
-              onChange={(e) =>
-                setForm({
-                  ...form,
-                  priority: e.target.value as "BAJA" | "MEDIA" | "ALTA" | "CRITICA",
-                })
-              }
-            >
-              <option value="BAJA">Baja</option>
-              <option value="MEDIA">Media</option>
-              <option value="ALTA">Alta</option>
-              <option value="CRITICA">Crítica</option>
-            </select>
-          </label>
+          <fieldset className="space-y-2">
+            <legend className="text-sm">Prioridad *</legend>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Prioridad">
+              {(
+                [
+                  ["BAJA", "Baja"],
+                  ["MEDIA", "Media"],
+                  ["ALTA", "Alta"],
+                  ["CRITICA", "Crítica"],
+                ] as const
+              ).map(([value, label]) => {
+                const active = form.priority === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    className={`mila-chip px-3 py-2 text-sm ${
+                      active ? "border-[rgba(47,211,193,0.7)] bg-white/10 font-semibold" : ""
+                    }`}
+                    onClick={() => setForm({ ...form, priority: value })}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
           <label className="block space-y-1 text-sm">
             <span>Imágenes de evidencia (máx. 4)</span>
             <input
@@ -260,11 +271,11 @@ export function RegisterWizard({
             </div>
           ) : null}
           {error ? <p className="text-sm text-[#ffb4b4]">{error}</p> : null}
-          <div className="flex flex-wrap gap-2">
+          <div className="relative z-10 flex flex-wrap gap-2 pt-1">
             <button type="button" className="mila-btn mila-btn-ghost" onClick={() => setStep(2)}>
               ← Sede
             </button>
-            <button className="mila-btn mila-btn-primary" disabled={loading}>
+            <button type="submit" className="mila-btn mila-btn-primary" disabled={loading}>
               {loading ? "Analizando…" : "Ver recomendaciones"}
             </button>
           </div>
