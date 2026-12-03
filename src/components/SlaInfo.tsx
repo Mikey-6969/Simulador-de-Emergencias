@@ -35,6 +35,37 @@ export function SlaListCell({
   );
 }
 
+export function SlaHeaderSummary({
+  createdAt,
+  priority,
+  status,
+  closedAt,
+}: {
+  createdAt: Date | string;
+  priority: Priority;
+  status: TicketStatus;
+  closedAt?: Date | string | null;
+}) {
+  const sla = computeSla({ createdAt, priority, status, closedAt });
+  return (
+    <div
+      className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"
+      data-testid="case-sla-header"
+      style={{ color: "var(--muted)" }}
+    >
+      <span>
+        Creado: <span className="text-[var(--text)]">{sla.createdFormatted}</span>
+      </span>
+      <span aria-hidden>·</span>
+      <span>
+        Respuesta estimada antes de:{" "}
+        <span className="text-[var(--text)]">{sla.targetFormatted}</span>
+      </span>
+      <SlaStatusChip sla={sla} />
+    </div>
+  );
+}
+
 export function SlaDetailCard({
   createdAt,
   priority,
@@ -48,7 +79,10 @@ export function SlaDetailCard({
 }) {
   const sla = computeSla({ createdAt, priority, status, closedAt });
   return (
-    <div className="rounded-2xl border border-[var(--line)] bg-black/15 p-4 text-sm">
+    <div
+      className="rounded-2xl border border-[var(--line)] bg-black/15 p-4 text-sm"
+      data-testid="case-sla-detail"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="text-xs uppercase tracking-[0.12em]" style={{ color: "var(--muted)" }}>
@@ -61,7 +95,8 @@ export function SlaDetailCard({
         <SlaStatusChip sla={sla} />
       </div>
       <div className="mt-2 text-xs" style={{ color: "var(--muted)" }}>
-        Creado: <span className="text-[var(--text)]">{sla.createdFormatted}</span> (hora Bogotá)
+        Fecha de creación: <span className="text-[var(--text)]">{sla.createdFormatted}</span> (hora
+        Bogotá)
       </div>
     </div>
   );

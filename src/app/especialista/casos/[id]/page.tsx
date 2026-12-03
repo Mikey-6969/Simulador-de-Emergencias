@@ -6,7 +6,7 @@ import { canAccessTicket } from "@/lib/tickets";
 import { LogoutButton } from "@/components/LogoutButton";
 import { CaseOutcomeBanner } from "@/components/CaseOutcomeBanner";
 import { PriorityChip, StatusChip } from "@/components/StatusChip";
-import { SlaDetailCard } from "@/components/SlaInfo";
+import { SlaDetailCard, SlaHeaderSummary } from "@/components/SlaInfo";
 import { zoneLabel } from "@/lib/labels";
 import { loadCaseInfo } from "@/lib/notify";
 import { formatDateTime } from "@/lib/time";
@@ -134,14 +134,20 @@ export default async function EspecialistaCasoPage({ params }: Props) {
 
   return (
     <main className="mila-shell py-8">
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
+      <header className="mb-6 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
           <Link href="/especialista" className="text-sm" style={{ color: "var(--muted)" }}>
             ← Bandeja
           </Link>
           <h1 className="mt-2 text-3xl" style={{ fontFamily: "var(--font-fraunces), serif" }}>
             {ticket.number}
           </h1>
+          <SlaHeaderSummary
+            createdAt={ticket.createdAt}
+            priority={ticket.priority}
+            status={ticket.status}
+            closedAt={ticket.closedAt}
+          />
         </div>
         <LogoutButton />
       </header>
@@ -159,14 +165,14 @@ export default async function EspecialistaCasoPage({ params }: Props) {
             actorName={outcomeEvent?.actor?.name}
             reason={outcomeReason}
           />
-          <h2 className="text-2xl font-semibold">{ticket.title}</h2>
-          <p style={{ color: "var(--muted)" }}>{ticket.description}</p>
           <SlaDetailCard
             createdAt={ticket.createdAt}
             priority={ticket.priority}
             status={ticket.status}
             closedAt={ticket.closedAt}
           />
+          <h2 className="text-2xl font-semibold">{ticket.title}</h2>
+          <p style={{ color: "var(--muted)" }}>{ticket.description}</p>
           <div className="grid gap-2 text-sm md:grid-cols-2">
             <p>Cliente: {ticket.customer.name}</p>
             <p>Servicio: {ticket.serviceType}</p>

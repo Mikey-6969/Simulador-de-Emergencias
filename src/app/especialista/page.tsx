@@ -170,9 +170,9 @@ export default async function EspecialistaPage({
                   className="grid grid-cols-[1.05fr_1.35fr_0.95fr_0.95fr_0.85fr_0.8fr_0.75fr_1.25fr] items-center gap-2 px-4 py-3 text-sm transition hover:bg-white/5"
                 >
                   <div>
-                    <strong className="block">{t.number}</strong>
+                    <strong className="block underline-offset-2 hover:underline">{t.number}</strong>
                     <span className="text-xs" style={{ color: "var(--muted)" }}>
-                      {formatDateTime(t.createdAt)}
+                      Creado: {formatDateTime(t.createdAt)}
                     </span>
                   </div>
                   <span className="truncate">{t.title}</span>
