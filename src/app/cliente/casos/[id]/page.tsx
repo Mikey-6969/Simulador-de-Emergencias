@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { canAccessTicket } from "@/lib/tickets";
 import { LogoutButton } from "@/components/LogoutButton";
+import { CaseOutcomeBanner } from "@/components/CaseOutcomeBanner";
 import { PriorityChip, StatusChip } from "@/components/StatusChip";
 import { SlaDetailCard } from "@/components/SlaInfo";
 import { zoneLabel } from "@/lib/labels";
@@ -21,7 +22,7 @@ export default async function ClienteCasoPage({ params }: Props) {
     where: { id },
     include: {
       aiAnalyses: { orderBy: { createdAt: "desc" }, take: 1 },
-      timeline: { orderBy: { createdAt: "asc" } },
+      timeline: { orderBy: { createdAt: "asc" }, include: { actor: { select: { name: true } } } },
       attachments: { orderBy: { createdAt: "desc" } },
       assignee: { select: { name: true } },
     },
@@ -30,6 +31,18 @@ export default async function ClienteCasoPage({ params }: Props) {
   if (!canAccessTicket(session.role, session.id, ticket)) redirect("/cliente");
 
   const ai = ticket.aiAnalyses[0];
+  const outcomeEvent = [...ticket.timeline]
+    .reverse()
+    .find(
+      (ev) =>
+        ev.type === "CANCELLED" ||
+        (ev.type === "STATUS" && /cancelad|solucionad|cerrad|CANCELADA|CERRADA/i.test(ev.message)),
+    );
+  const outcomeReason =
+    ticket.status === "CANCELADA"
+      ? ((outcomeEvent?.meta as { reason?: string } | null)?.reason ||
+          (outcomeEvent?.message.match(/:\s*(.+)$/)?.[1] ?? null))
+      : null;
 
   return (
     <main className="mila-shell py-8">
@@ -52,6 +65,12 @@ export default async function ClienteCasoPage({ params }: Props) {
             <PriorityChip priority={ticket.priority} />
             <span className="mila-chip">{zoneLabel[ticket.customerZone]}</span>
           </div>
+          <CaseOutcomeBanner
+            status={ticket.status}
+            closedAt={ticket.closedAt ?? outcomeEvent?.createdAt}
+            actorName={outcomeEvent?.actor?.name}
+            reason={outcomeReason}
+          />
           <h2 className="text-2xl font-semibold">{ticket.title}</h2>
           <p style={{ color: "var(--muted)" }}>{ticket.description}</p>
           <SlaDetailCard

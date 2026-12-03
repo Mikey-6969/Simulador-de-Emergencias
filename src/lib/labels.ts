@@ -16,8 +16,8 @@ export const statusLabel: Record<TicketStatus, string> = {
   ASIGNADA: "Asignada",
   VISITA_PROGRAMADA: "Visita programada",
   EN_ATENCION: "En atención",
-  CERRADA: "Cerrada",
-  CANCELADA: "Cancelada",
+  CERRADA: "Solucionado",
+  CANCELADA: "Cancelado",
 };
 
 export const priorityLabel: Record<Priority, string> = {

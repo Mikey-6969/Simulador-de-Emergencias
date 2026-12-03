@@ -19,6 +19,7 @@ const schema = z.object({
     "CERRADA",
     "CANCELADA",
   ]),
+  reason: z.string().max(500).optional(),
 });
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -47,6 +48,8 @@ export async function POST(req: Request, ctx: Ctx) {
   const parsed = schema.safeParse(await req.json());
   if (!parsed.success) return NextResponse.json({ error: "Estado inválido" }, { status: 400 });
 
-  const ticket = await changeTicketStatus(id, parsed.data.status as TicketStatus, session.id);
+  const ticket = await changeTicketStatus(id, parsed.data.status as TicketStatus, session.id, {
+    reason: parsed.data.reason,
+  });
   return NextResponse.json({ ticket });
 }

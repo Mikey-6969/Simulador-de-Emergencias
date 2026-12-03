@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Prisma } from "@prisma/client";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { AppShell } from "@/components/AppShell";
@@ -19,10 +20,29 @@ export default async function EspecialistaPage({
   if (session.role === "CLIENTE") redirect("/cliente");
 
   const { vista } = await searchParams;
-  const mine = vista === "mios" || session.role === "TECNICO";
+  const assignedOnly = vista === "mios" || session.role === "TECNICO";
+  const filter =
+    vista === "cancelados"
+      ? ("cancelados" as const)
+      : vista === "cerrados"
+        ? ("cerrados" as const)
+        : vista === "todos"
+          ? ("todos" as const)
+          : ("abiertos" as const);
+
+  const where: Prisma.TicketWhereInput = {
+    ...(assignedOnly ? { assigneeId: session.id } : {}),
+    ...(filter === "cancelados"
+      ? { status: "CANCELADA" }
+      : filter === "cerrados"
+        ? { status: { in: ["CERRADA", "CANCELADA"] } }
+        : filter === "todos"
+          ? {}
+          : { status: { notIn: ["CERRADA", "CANCELADA"] } }),
+  };
 
   const tickets = await prisma.ticket.findMany({
-    where: mine ? { assigneeId: session.id } : {},
+    where,
     orderBy: { updatedAt: "desc" },
     include: {
       customer: { select: { name: true } },
@@ -30,9 +50,24 @@ export default async function EspecialistaPage({
     },
   });
 
-  const open = tickets.filter((t) => !["CERRADA", "CANCELADA"].includes(t.status)).length;
+  const open = await prisma.ticket.count({
+    where: {
+      ...(session.role === "TECNICO" ? { assigneeId: session.id } : {}),
+      status: { notIn: ["CERRADA", "CANCELADA"] },
+    },
+  });
   const escaladas = tickets.filter((t) => t.status === "ESCALADA").length;
   const asignadas = tickets.filter((t) => t.status === "ASIGNADA").length;
+  const title =
+    filter === "cancelados"
+      ? "Casos cancelados"
+      : filter === "cerrados"
+        ? "Cerrados / cancelados"
+        : filter === "todos"
+          ? "Todos los casos"
+          : vista === "mios" || session.role === "TECNICO"
+            ? "Asignados a mí"
+            : "Bandeja de casos";
 
   return (
     <AppShell
@@ -51,11 +86,44 @@ export default async function EspecialistaPage({
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-3xl" style={{ fontFamily: "var(--font-fraunces), serif" }}>
-            {mine ? "Asignados a mí" : "Bandeja de casos"}
+            {title}
           </h1>
           <p className="text-sm" style={{ color: "var(--muted)" }}>
-            Vista tipo ASMS: fecha de creación, respuesta estimada (SLA), estado, sede, responsable y prioridad.
+            Fecha de creación, respuesta estimada (SLA), estado, sede, responsable y prioridad. Los
+            cancelados/solucionados no aparecen en abiertos.
           </p>
+          <div className="mt-3 flex flex-wrap gap-2 text-sm">
+            <Link
+              href="/especialista"
+              className={`mila-chip ${filter === "abiertos" && vista !== "mios" && session.role !== "TECNICO" ? "border-[rgba(47,211,193,0.55)]" : ""}`}
+            >
+              Abiertos
+            </Link>
+            <Link
+              href="/especialista?vista=mios"
+              className={`mila-chip ${vista === "mios" || (session.role === "TECNICO" && filter === "abiertos" && !vista) ? "border-[rgba(47,211,193,0.55)]" : ""}`}
+            >
+              Asignados a mí
+            </Link>
+            <Link
+              href="/especialista?vista=cerrados"
+              className={`mila-chip ${filter === "cerrados" ? "border-[rgba(47,211,193,0.55)]" : ""}`}
+            >
+              Cerrados / cancelados
+            </Link>
+            <Link
+              href="/especialista?vista=cancelados"
+              className={`mila-chip ${filter === "cancelados" ? "border-[rgba(47,211,193,0.55)]" : ""}`}
+            >
+              Solo cancelados
+            </Link>
+            <Link
+              href="/especialista?vista=todos"
+              className={`mila-chip ${filter === "todos" ? "border-[rgba(47,211,193,0.55)]" : ""}`}
+            >
+              Todos
+            </Link>
+          </div>
         </div>
       </div>
 

@@ -106,6 +106,7 @@ export async function loadCaseInfo(ticketId: string | null | undefined): Promise
     priority: t.priority,
     serviceType: t.serviceType,
     zone: t.customerZone,
+    createdAt: formatDateTime(t.createdAt),
     customerName: t.customer.name,
     assigneeName: t.assignee?.name ?? null,
     assigneePhone: t.assignee?.phone ?? null,

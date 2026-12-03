@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Role, TicketStatus } from "@prisma/client";
+import { statusLabel } from "@/lib/labels";
 import { formatDateTime } from "@/lib/time";
 
 type Assignment = {
@@ -97,6 +98,7 @@ export function SpecialistActions({
   const [customerConfirmed, setCustomerConfirmed] = useState(false);
   const [reschedule, setReschedule] = useState<Record<string, string>>({});
   const [evidence, setEvidence] = useState<Array<{ fileName: string; dataUrl: string }>>([]);
+  const [cancelReason, setCancelReason] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -151,18 +153,42 @@ export function SpecialistActions({
             <select
               className="mila-select"
               defaultValue={status}
-              onChange={(e) =>
-                run(`/api/tickets/${ticketId}/status`, { status: e.target.value })
-              }
-              disabled={loading}
+              onChange={(e) => {
+                const next = e.target.value as TicketStatus;
+                if (next === "CANCELADA") {
+                  const reason =
+                    cancelReason.trim() ||
+                    window.prompt("Motivo de cancelación (opcional):") ||
+                    "";
+                  if (reason) setCancelReason(reason);
+                  run(`/api/tickets/${ticketId}/status`, {
+                    status: next,
+                    reason: reason || undefined,
+                  });
+                  return;
+                }
+                run(`/api/tickets/${ticketId}/status`, { status: next });
+              }}
+              disabled={loading || status === "CANCELADA"}
             >
               {statuses.map((s) => (
                 <option key={s} value={s}>
-                  {s}
+                  {statusLabel[s]}
                 </option>
               ))}
             </select>
           </label>
+          {status !== "CANCELADA" && status !== "CERRADA" ? (
+            <label className="block space-y-1 text-sm">
+              <span>Motivo de cancelación (si aplica)</span>
+              <input
+                className="mila-input"
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+                placeholder="Ej. duplicado, resuelto por el cliente, error de registro…"
+              />
+            </label>
+          ) : null}
 
           {latestAi ? (
             <div className="space-y-2 rounded-2xl border border-[var(--line)] p-3">

@@ -48,7 +48,23 @@ describe("canales de mensajería", () => {
     const wa = renderWhatsApp({ recipientName: "Michael", title: "Respuesta", body: "listo", caso });
     expect(wa).toContain("*MILA*");
     expect(wa).toContain("Laura Zambrano");
+    expect(wa).toContain("Tu caso MILA-2026-00007 ha sido aprobado / está en atención.");
+    expect(wa).not.toContain("Respuesta / recomendación");
+    expect(wa).not.toContain("Reinicia el router");
     expect(whatsappClickToChatUrl("573212777107", wa)).toMatch(/^https:\/\/wa\.me\/573212777107\?text=/);
+  });
+
+  it("WhatsApp de cancelación usa frase clara de estado", () => {
+    const wa = renderWhatsApp({
+      recipientName: "Michael",
+      title: "Caso cancelado",
+      body: "ignored",
+      caso: { ...caso, status: "CANCELADA", recommendation: "1. No debería salir" },
+    });
+    expect(wa).toContain("Tu caso MILA-2026-00007 ha sido cancelado.");
+    expect(wa).toContain("Estado: Cancelado");
+    expect(wa).not.toContain("Respuesta / recomendación");
+    expect(wa).not.toContain("No debería salir");
   });
 
   it("escapa HTML en el correo", () => {

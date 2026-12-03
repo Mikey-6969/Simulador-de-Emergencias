@@ -203,22 +203,54 @@ export async function changeTicketStatus(
   ticketId: string,
   status: TicketStatus,
   actorId: string,
+  options?: { reason?: string },
 ) {
+  const reason = options?.reason?.trim() || undefined;
+  const terminal = status === "CERRADA" || status === "CANCELADA";
   const ticket = await prisma.ticket.update({
     where: { id: ticketId },
     data: {
       status,
-      closedAt: status === "CERRADA" ? new Date() : undefined,
+      closedAt: terminal ? new Date() : undefined,
     },
   });
-  await addTimeline(ticketId, "STATUS", `Estado actualizado a ${status}.`, actorId);
-  await emitN8nEvent("ticket.status_changed", { ticketId, status });
+
+  const label =
+    status === "CANCELADA"
+      ? "Cancelado"
+      : status === "CERRADA"
+        ? "Solucionado"
+        : status;
+  const message =
+    status === "CANCELADA"
+      ? `Caso cancelado${reason ? `: ${reason}` : "."}`
+      : status === "CERRADA"
+        ? "Caso solucionado y cerrado."
+        : `Estado actualizado a ${label}.`;
+
+  await addTimeline(ticketId, status === "CANCELADA" ? "CANCELLED" : "STATUS", message, actorId, {
+    status,
+    reason: reason ?? null,
+  });
+  await emitN8nEvent("ticket.status_changed", { ticketId, status, reason: reason ?? null });
+
   if (actorId !== ticket.customerId) {
+    const body =
+      status === "CANCELADA"
+        ? `Tu caso ${ticket.number} ha sido cancelado.${reason ? ` Motivo: ${reason}` : ""}`
+        : status === "CERRADA"
+          ? `Tu caso ${ticket.number} fue solucionado y cerrado.`
+          : `Tu caso ${ticket.number} ahora está en ${label}.`;
     await notifyUser({
       userId: ticket.customerId,
       ticketId,
-      title: "Cambio de estado",
-      body: `Tu caso ${ticket.number} ahora está en ${status}.`,
+      title:
+        status === "CANCELADA"
+          ? "Caso cancelado"
+          : status === "CERRADA"
+            ? "Caso solucionado"
+            : "Cambio de estado",
+      body,
     });
   }
   return ticket;

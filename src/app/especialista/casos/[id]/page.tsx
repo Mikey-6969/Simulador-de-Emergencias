@@ -4,12 +4,18 @@ import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { canAccessTicket } from "@/lib/tickets";
 import { LogoutButton } from "@/components/LogoutButton";
+import { CaseOutcomeBanner } from "@/components/CaseOutcomeBanner";
 import { PriorityChip, StatusChip } from "@/components/StatusChip";
 import { SlaDetailCard } from "@/components/SlaInfo";
 import { zoneLabel } from "@/lib/labels";
 import { loadCaseInfo } from "@/lib/notify";
 import { formatDateTime } from "@/lib/time";
-import { normalizePhone, renderWhatsApp, whatsappClickToChatUrl } from "@/lib/channels";
+import {
+  normalizePhone,
+  renderWhatsApp,
+  statusLeadSentence,
+  whatsappClickToChatUrl,
+} from "@/lib/channels";
 import { SpecialistActions } from "./SpecialistActions";
 
 type Props = { params: Promise<{ id: string }> };
@@ -71,19 +77,38 @@ export default async function EspecialistaCasoPage({ params }: Props) {
   });
 
   const caso = await loadCaseInfo(ticket.id);
+  const outcomeEvent = [...ticket.timeline]
+    .reverse()
+    .find(
+      (ev) =>
+        ev.type === "CANCELLED" ||
+        (ev.type === "STATUS" &&
+          (String((ev.meta as { status?: string } | null)?.status ?? "").includes(
+            ticket.status,
+          ) ||
+            /cancelad|solucionad|cerrad/i.test(ev.message))),
+    );
+  const outcomeReason =
+    ticket.status === "CANCELADA"
+      ? ((outcomeEvent?.meta as { reason?: string } | null)?.reason ||
+          (outcomeEvent?.message.match(/:\s*(.+)$/)?.[1] ?? null))
+      : null;
   // Técnicos solo pueden avisar al cliente; admin/coordinador ven ambos botones.
   const canNotifyTechnician = session.role !== "TECNICO";
+  const clientLead = statusLeadSentence({ number: ticket.number, status: ticket.status });
   const waTargets = [
     {
       key: "cliente",
       label: "Avisar al cliente",
       name: ticket.customer.name,
       phone: normalizePhone(ticket.customer.phone),
-      title: ticket.status === "CERRADA" ? "Caso cerrado" : "Estado de tu caso",
-      body:
-        ticket.status === "CERRADA"
-          ? `tu caso ${ticket.number} fue cerrado.`
-          : `te compartimos el estado de tu caso ${ticket.number}.`,
+      title:
+        ticket.status === "CANCELADA"
+          ? "Caso cancelado"
+          : ticket.status === "CERRADA"
+            ? "Caso solucionado"
+            : "Estado de tu caso",
+      body: clientLead,
     },
     ...(canNotifyTechnician && ticket.assignee
       ? [
@@ -128,6 +153,12 @@ export default async function EspecialistaCasoPage({ params }: Props) {
             <PriorityChip priority={ticket.priority} />
             <span className="mila-chip">{zoneLabel[ticket.customerZone]}</span>
           </div>
+          <CaseOutcomeBanner
+            status={ticket.status}
+            closedAt={ticket.closedAt ?? outcomeEvent?.createdAt}
+            actorName={outcomeEvent?.actor?.name}
+            reason={outcomeReason}
+          />
           <h2 className="text-2xl font-semibold">{ticket.title}</h2>
           <p style={{ color: "var(--muted)" }}>{ticket.description}</p>
           <SlaDetailCard

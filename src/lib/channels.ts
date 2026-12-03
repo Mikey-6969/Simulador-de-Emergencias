@@ -7,6 +7,7 @@ export type CaseInfo = {
   priority: string;
   serviceType: string;
   zone: string;
+  createdAt?: string | null;
   assigneeName?: string | null;
   assigneePhone?: string | null;
   customerName?: string | null;
@@ -32,12 +33,36 @@ const STATUS_LABEL: Record<string, string> = {
   ASIGNADA: "Técnico asignado",
   VISITA_PROGRAMADA: "Visita programada",
   EN_ATENCION: "En atención",
-  CERRADA: "Cerrada",
-  CANCELADA: "Cancelada",
+  CERRADA: "Solucionado",
+  CANCELADA: "Cancelado",
 };
 
 export function statusLabel(status: string) {
   return STATUS_LABEL[status] ?? status;
+}
+
+/** Frase clara de estado para WhatsApp / notificaciones. */
+export function statusLeadSentence(caso: Pick<CaseInfo, "number" | "status">): string {
+  const n = caso.number;
+  switch (caso.status) {
+    case "CANCELADA":
+      return `Tu caso ${n} ha sido cancelado.`;
+    case "CERRADA":
+      return `Tu caso ${n} fue solucionado y cerrado.`;
+    case "ESCALADA":
+    case "VISITA_PROGRAMADA":
+      return `Tu caso ${n} fue escalado a visita técnica.`;
+    case "EN_ATENCION":
+    case "ASIGNADA":
+      return `Tu caso ${n} ha sido aprobado / está en atención.`;
+    case "PENDIENTE_ESCALAMIENTO":
+    case "DIAGNOSTICO_REMOTO":
+    case "EN_ANALISIS_IA":
+    case "NUEVA":
+      return `Tu caso ${n} está en espera.`;
+    default:
+      return `Actualización de tu caso ${n}.`;
+  }
 }
 
 export function appBaseUrl() {
@@ -54,7 +79,7 @@ export function normalizePhone(raw: string | null | undefined) {
   return null;
 }
 
-function caseLines(caso: CaseInfo) {
+function caseLines(caso: CaseInfo, opts?: { includeRecommendation?: boolean }) {
   const lines = [
     `Caso: ${caso.number}`,
     `Asunto: ${caso.title}`,
@@ -62,13 +87,16 @@ function caseLines(caso: CaseInfo) {
     `Prioridad: ${caso.priority}`,
     `Servicio: ${caso.serviceType} · Zona: ${caso.zone}`,
   ];
+  if (caso.createdAt) lines.push(`Fecha de creación: ${caso.createdAt}`);
   if (caso.assigneeName) {
     lines.push(
       `Técnico: ${caso.assigneeName}${caso.assigneePhone ? ` (${caso.assigneePhone})` : ""}`,
     );
   }
   if (caso.nextVisit) lines.push(`Próxima visita: ${caso.nextVisit}`);
-  if (caso.recommendation) lines.push(`Respuesta / recomendación: ${caso.recommendation}`);
+  if (opts?.includeRecommendation && caso.recommendation) {
+    lines.push(`Respuesta / recomendación: ${caso.recommendation}`);
+  }
   if (caso.closureSummary) lines.push(`Solución aplicada: ${caso.closureSummary}`);
   return lines;
 }
@@ -83,7 +111,7 @@ function escapeHtml(s: string) {
 
 export function renderEmail(input: MessageInput) {
   const link = input.caso ? `${input.baseUrl ?? appBaseUrl()}/login` : null;
-  const lines = input.caso ? caseLines(input.caso) : [];
+  const lines = input.caso ? caseLines(input.caso, { includeRecommendation: true }) : [];
   const text = [
     `Hola ${input.recipientName},`,
     "",
@@ -114,12 +142,15 @@ ${link ? `<p style="margin:18px 0 0"><a href="${link}" style="background:#0f766e
 }
 
 export function renderWhatsApp(input: MessageInput) {
-  const lines = input.caso ? caseLines(input.caso) : [];
+  const caso = input.caso;
+  const lead = caso ? statusLeadSentence(caso) : input.body;
+  const lines = caso ? caseLines(caso, { includeRecommendation: false }) : [];
   return [
-    `*MILA* · ${input.title}`,
-    `Hola ${input.recipientName}, ${input.body}`,
+    `*MILA*`,
+    `Hola ${input.recipientName},`,
+    lead,
     ...(lines.length ? ["", ...lines] : []),
-    ...(input.caso ? ["", `Ver caso: ${input.baseUrl ?? appBaseUrl()}/login`] : []),
+    ...(caso ? ["", `Ver caso: ${input.baseUrl ?? appBaseUrl()}/login`] : []),
   ].join("\n");
 }
 
