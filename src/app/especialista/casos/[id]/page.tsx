@@ -5,8 +5,10 @@ import { prisma } from "@/lib/db";
 import { canAccessTicket } from "@/lib/tickets";
 import { LogoutButton } from "@/components/LogoutButton";
 import { PriorityChip, StatusChip } from "@/components/StatusChip";
+import { SlaDetailCard } from "@/components/SlaInfo";
 import { zoneLabel } from "@/lib/labels";
 import { loadCaseInfo } from "@/lib/notify";
+import { formatDateTime } from "@/lib/time";
 import { normalizePhone, renderWhatsApp, whatsappClickToChatUrl } from "@/lib/channels";
 import { SpecialistActions } from "./SpecialistActions";
 
@@ -128,11 +130,18 @@ export default async function EspecialistaCasoPage({ params }: Props) {
           </div>
           <h2 className="text-2xl font-semibold">{ticket.title}</h2>
           <p style={{ color: "var(--muted)" }}>{ticket.description}</p>
+          <SlaDetailCard
+            createdAt={ticket.createdAt}
+            priority={ticket.priority}
+            status={ticket.status}
+            closedAt={ticket.closedAt}
+          />
           <div className="grid gap-2 text-sm md:grid-cols-2">
             <p>Cliente: {ticket.customer.name}</p>
             <p>Servicio: {ticket.serviceType}</p>
             <p>Correo: {ticket.customer.email}</p>
             <p>Técnico: {ticket.assignee?.name || "Sin asignar"}</p>
+            <p>Fecha de creación: {formatDateTime(ticket.createdAt)}</p>
           </div>
 
           <div className="rounded-2xl border border-[var(--line)] p-4 text-sm">
@@ -302,9 +311,14 @@ export default async function EspecialistaCasoPage({ params }: Props) {
             <ul className="space-y-3 text-sm">
               {ticket.timeline.map((ev) => (
                 <li key={ev.id} className="border-l border-[var(--line)] pl-3">
-                  <div className="font-medium">
-                    {ev.type}
-                    {ev.actor ? ` · ${ev.actor.name}` : ""}
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <span className="font-medium">
+                      {ev.type}
+                      {ev.actor ? ` · ${ev.actor.name}` : ""}
+                    </span>
+                    <time className="text-xs" style={{ color: "var(--muted)" }}>
+                      {formatDateTime(ev.createdAt)}
+                    </time>
                   </div>
                   <div style={{ color: "var(--muted)" }}>{ev.message}</div>
                 </li>

@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { addDays, startOfBogotaDay, startOfBogotaWeek } from "@/lib/time";
+import { addDays, formatDateTime, startOfBogotaDay, startOfBogotaWeek } from "@/lib/time";
 
 describe("time (America/Bogota)", () => {
+  it("formatDateTime formatea en es-CO hora Bogotá", () => {
+    expect(formatDateTime(new Date("2026-12-03T02:14:00Z"))).toBe("2 dic 2026, 9:14 p. m.");
+  });
+
   it("startOfBogotaDay devuelve las 00:00 de Bogotá como instante UTC", () => {
     const d = startOfBogotaDay(new Date("2026-11-25T03:00:00Z"));
     expect(d.toISOString()).toBe("2026-11-24T05:00:00.000Z");

@@ -4,7 +4,9 @@ import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { AppShell } from "@/components/AppShell";
 import { PriorityChip, StatusChip } from "@/components/StatusChip";
+import { SlaStatusChip } from "@/components/SlaInfo";
 import { zoneLabel } from "@/lib/labels";
+import { computeSla } from "@/lib/sla";
 import { CaseSearch } from "./CaseSearch";
 
 export default async function ClientePage({
@@ -104,26 +106,39 @@ export default async function ClientePage({
               No hay casos{query ? " para esa búsqueda" : ""}.
             </p>
           ) : (
-            tickets.map((t) => (
-              <Link
-                key={t.id}
-                href={`/cliente/casos/${t.id}`}
-                className="flex flex-col gap-2 px-5 py-4 transition hover:bg-white/5 md:flex-row md:items-center md:justify-between"
-              >
-                <div>
-                  <div className="font-medium">
-                    {t.number} · {t.title}
+            tickets.map((t) => {
+              const sla = computeSla({
+                createdAt: t.createdAt,
+                priority: t.priority,
+                status: t.status,
+                closedAt: t.closedAt,
+              });
+              return (
+                <Link
+                  key={t.id}
+                  href={`/cliente/casos/${t.id}`}
+                  className="flex flex-col gap-2 px-5 py-4 transition hover:bg-white/5 md:flex-row md:items-center md:justify-between"
+                >
+                  <div>
+                    <div className="font-medium">
+                      {t.number} · {t.title}
+                    </div>
+                    <div className="text-sm" style={{ color: "var(--muted)" }}>
+                      {zoneLabel[t.customerZone]} · {t.serviceType} · Creado: {sla.createdFormatted}
+                    </div>
+                    <div className="mt-1 text-xs" style={{ color: "var(--muted)" }}>
+                      Respuesta estimada antes de:{" "}
+                      <span className="text-[var(--text)]">{sla.targetFormatted}</span>
+                    </div>
                   </div>
-                  <div className="text-sm" style={{ color: "var(--muted)" }}>
-                    {zoneLabel[t.customerZone]} · {t.serviceType}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StatusChip status={t.status} />
+                    <PriorityChip priority={t.priority} />
+                    <SlaStatusChip sla={sla} />
                   </div>
-                </div>
-                <div className="flex gap-2">
-                  <StatusChip status={t.status} />
-                  <PriorityChip priority={t.priority} />
-                </div>
-              </Link>
-            ))
+                </Link>
+              );
+            })
           )}
         </div>
       </section>

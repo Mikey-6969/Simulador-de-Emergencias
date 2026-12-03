@@ -5,7 +5,9 @@ import { prisma } from "@/lib/db";
 import { canAccessTicket } from "@/lib/tickets";
 import { LogoutButton } from "@/components/LogoutButton";
 import { PriorityChip, StatusChip } from "@/components/StatusChip";
+import { SlaDetailCard } from "@/components/SlaInfo";
 import { zoneLabel } from "@/lib/labels";
+import { formatDateTime } from "@/lib/time";
 import { EscalateButton } from "./EscalateButton";
 
 type Props = { params: Promise<{ id: string }> };
@@ -52,8 +54,17 @@ export default async function ClienteCasoPage({ params }: Props) {
           </div>
           <h2 className="text-2xl font-semibold">{ticket.title}</h2>
           <p style={{ color: "var(--muted)" }}>{ticket.description}</p>
-          <p className="text-sm">Servicio: {ticket.serviceType}</p>
-          {ticket.assignee ? <p className="text-sm">Técnico: {ticket.assignee.name}</p> : null}
+          <SlaDetailCard
+            createdAt={ticket.createdAt}
+            priority={ticket.priority}
+            status={ticket.status}
+            closedAt={ticket.closedAt}
+          />
+          <div className="space-y-1 text-sm">
+            <p>Fecha de creación: {formatDateTime(ticket.createdAt)}</p>
+            <p>Servicio: {ticket.serviceType}</p>
+            {ticket.assignee ? <p>Técnico: {ticket.assignee.name}</p> : null}
+          </div>
           {ticket.attachments.length ? (
             <div className="space-y-2">
               <h3 className="font-semibold">Evidencias</h3>
@@ -108,7 +119,12 @@ export default async function ClienteCasoPage({ params }: Props) {
             <ul className="space-y-3 text-sm">
               {ticket.timeline.map((ev) => (
                 <li key={ev.id} className="border-l border-[var(--line)] pl-3">
-                  <div className="font-medium">{ev.type}</div>
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <span className="font-medium">{ev.type}</span>
+                    <time className="text-xs" style={{ color: "var(--muted)" }}>
+                      {formatDateTime(ev.createdAt)}
+                    </time>
+                  </div>
                   <div style={{ color: "var(--muted)" }}>{ev.message}</div>
                 </li>
               ))}

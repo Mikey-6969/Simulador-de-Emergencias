@@ -1,8 +1,21 @@
 export const APP_TZ = "America/Bogota";
 const BOGOTA_OFFSET_MS = -5 * 60 * 60 * 1000;
 
+const DATE_TIME_FMT = new Intl.DateTimeFormat("es-CO", {
+  timeZone: APP_TZ,
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+});
+
 export function formatDateTime(value: Date | string | number) {
-  return new Date(value).toLocaleString("es-CO", { timeZone: APP_TZ });
+  return DATE_TIME_FMT.format(new Date(value))
+    .replace(/\s+de\s+/g, " ")
+    .replace(/([a-z]{3,4})\./gi, "$1")
+    .replace(/[\u00a0\u202f]/g, " ");
 }
 
 export function formatDate(value: Date | string | number) {

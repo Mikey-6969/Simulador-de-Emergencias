@@ -5,7 +5,9 @@ import { prisma } from "@/lib/db";
 import { AppShell } from "@/components/AppShell";
 import { specialistNav } from "@/lib/nav";
 import { PriorityChip, StatusChip } from "@/components/StatusChip";
+import { SlaListCell } from "@/components/SlaInfo";
 import { zoneLabel } from "@/lib/labels";
+import { formatDateTime } from "@/lib/time";
 
 export default async function EspecialistaPage({
   searchParams,
@@ -52,7 +54,7 @@ export default async function EspecialistaPage({
             {mine ? "Asignados a mí" : "Bandeja de casos"}
           </h1>
           <p className="text-sm" style={{ color: "var(--muted)" }}>
-            Vista tipo ASMS: estado, sede, responsable y prioridad.
+            Vista tipo ASMS: fecha de creación, respuesta estimada (SLA), estado, sede, responsable y prioridad.
           </p>
         </div>
       </div>
@@ -73,18 +75,19 @@ export default async function EspecialistaPage({
       </section>
 
       <section className="mila-panel overflow-x-auto">
-        <div className="min-w-[860px]">
+        <div className="min-w-[1060px]">
           <div
-            className="grid grid-cols-[1fr_1.4fr_1fr_1fr_0.9fr_0.8fr_0.8fr] gap-2 border-b border-[var(--line)] px-4 py-3 text-[11px] uppercase tracking-[0.12em]"
+            className="grid grid-cols-[1.05fr_1.35fr_0.95fr_0.95fr_0.85fr_0.8fr_0.75fr_1.25fr] gap-2 border-b border-[var(--line)] px-4 py-3 text-[11px] uppercase tracking-[0.12em]"
             style={{ color: "var(--muted)" }}
           >
-            <span>Caso</span>
+            <span>Caso / creado</span>
             <span>Asunto</span>
             <span>Cliente</span>
             <span>Sede / servicio</span>
             <span>Responsable</span>
             <span>Estado</span>
             <span>Prioridad</span>
+            <span>Respuesta estimada</span>
           </div>
           <div className="divide-y divide-[var(--line)]">
             {tickets.length === 0 ? (
@@ -96,9 +99,14 @@ export default async function EspecialistaPage({
                 <Link
                   key={t.id}
                   href={`/especialista/casos/${t.id}`}
-                  className="grid grid-cols-[1fr_1.4fr_1fr_1fr_0.9fr_0.8fr_0.8fr] items-center gap-2 px-4 py-3 text-sm transition hover:bg-white/5"
+                  className="grid grid-cols-[1.05fr_1.35fr_0.95fr_0.95fr_0.85fr_0.8fr_0.75fr_1.25fr] items-center gap-2 px-4 py-3 text-sm transition hover:bg-white/5"
                 >
-                  <strong>{t.number}</strong>
+                  <div>
+                    <strong className="block">{t.number}</strong>
+                    <span className="text-xs" style={{ color: "var(--muted)" }}>
+                      {formatDateTime(t.createdAt)}
+                    </span>
+                  </div>
                   <span className="truncate">{t.title}</span>
                   <span style={{ color: "var(--muted)" }}>{t.customer.name}</span>
                   <span style={{ color: "var(--muted)" }}>
@@ -107,6 +115,12 @@ export default async function EspecialistaPage({
                   <span style={{ color: "var(--muted)" }}>{t.assignee?.name || "—"}</span>
                   <StatusChip status={t.status} />
                   <PriorityChip priority={t.priority} />
+                  <SlaListCell
+                    createdAt={t.createdAt}
+                    priority={t.priority}
+                    status={t.status}
+                    closedAt={t.closedAt}
+                  />
                 </Link>
               ))
             )}
