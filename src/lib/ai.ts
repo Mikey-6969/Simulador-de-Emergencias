@@ -215,9 +215,14 @@ const PLAYBOOKS: Record<Exclude<Category, "generico">, Playbook> = {
 function detectCategory(title: string, description: string, serviceType: string): Category {
   const t = `${title} ${description} ${serviceType}`.toLowerCase();
 
+  // Ignore negated spill phrases ("no se derramó", "sin líquido", etc.)
+  const spillText = t
+    .replace(/\bno\s+se\s+derram\w*/gi, " ")
+    .replace(/\bsin\s+(agua|l[ií]quido|derrame|humedad)\b/gi, " ")
+    .replace(/\bno\s+(hubo|hay)\s+(agua|l[ií]quido|derrame)\b/gi, " ");
   if (
-    /(agua|líquido|liquido|derram|moj[oó]|cafe|café|bebida|humedad|se le cay[oó].*agua|tiro.*agua|tiró.*agua)/.test(
-      t,
+    /(agua|l[ií]quido|derram|moj[oó]|cafe|café|bebida|humedad|se le cay[oó].*agua|tir[oó].*agua)/.test(
+      spillText,
     )
   ) {
     return "liquido";

@@ -5,9 +5,13 @@ const { detectCategory, localDiagnosis, inferPriority } = __test;
 
 describe("diagnóstico local por categoría", () => {
   it("detecta teclado, cámara, líquido y congelado", () => {
-    expect(detectCategory("el teclado no escribe algunas letras", "fallan a s d", "Hardware")).toBe(
-      "teclado",
-    );
+    expect(
+      detectCategory(
+        "el teclado no escribe algunas letras",
+        "algunas teclas no responden. No se derramó nada.",
+        "Hardware",
+      ),
+    ).toBe("teclado");
     expect(detectCategory("cámara Teams", "la cámara no funciona en Teams", "Software")).toBe(
       "camara",
     );
