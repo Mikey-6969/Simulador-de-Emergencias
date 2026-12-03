@@ -69,6 +69,8 @@ export default async function EspecialistaCasoPage({ params }: Props) {
   });
 
   const caso = await loadCaseInfo(ticket.id);
+  // Técnicos solo pueden avisar al cliente; admin/coordinador ven ambos botones.
+  const canNotifyTechnician = session.role !== "TECNICO";
   const waTargets = [
     {
       key: "cliente",
@@ -81,7 +83,7 @@ export default async function EspecialistaCasoPage({ params }: Props) {
           ? `tu caso ${ticket.number} fue cerrado.`
           : `te compartimos el estado de tu caso ${ticket.number}.`,
     },
-    ...(ticket.assignee
+    ...(canNotifyTechnician && ticket.assignee
       ? [
           {
             key: "tecnico",
