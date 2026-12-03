@@ -8,7 +8,7 @@ describe("diagnóstico local por categoría", () => {
     expect(
       detectCategory(
         "el teclado no escribe algunas letras",
-        "algunas teclas no responden. No se derramó nada.",
+        "algunas teclas no responden. No se derramó nada. Sin líquido ni humedad.",
         "Hardware",
       ),
     ).toBe("teclado");
